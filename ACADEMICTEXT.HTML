@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Academic vs Non-Academic Text Challenge</title>
+
+<style>
+/* =========================
+   GENERAL STYLES
+========================= */
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    font-family:'Segoe UI', Tahoma, sans-serif;
+    background:linear-gradient(135deg,#0f4c81,#1f6fb2);
+    min-height:100vh;
+    color:#222;
+    padding:20px;
+}
+
+.container{
+    max-width:1400px;
+    margin:auto;
+}
+
+h1{
+    text-align:center;
+    color:white;
+    margin-bottom:10px;
+}
+
+.subtitle{
+    text-align:center;
+    color:#f8e28a;
+    margin-bottom:20px;
+}
+
+/* =========================
+   SCOREBOARD
+========================= */
+.dashboard{
+    display:flex;
+    flex-wrap:wrap;
+    gap:15px;
+    justify-content:center;
+    margin-bottom:20px;
+}
+
+.card{
+    background:white;
+    padding:15px;
+    border-radius:12px;
+    min-width:180px;
+    text-align:center;
+    box-shadow:0 4px 10px rgba(0,0,0,.2);
+}
+
+.score{
+    font-size:28px;
+    font-weight:bold;
+    color:#0f4c81;
+}
+
+.progress-container{
+    width:100%;
+    background:#ddd;
+    height:25px;
+    border-radius:30px;
+    overflow:hidden;
+    margin-top:8px;
+}
+
+.progress-bar{
+    height:100%;
+    width:0%;
+    background:linear-gradient(to right,#f5b700,#ffd95e);
+    transition:.4s;
+}
+
+/* =========================
+   ANSWER BANK
+========================= */
+.answer-bank{
+    background:white;
+    border-radius:15px;
+    padding:20px;
+    margin-bottom:20px;
+}
+
+.answer-bank h2{
+    text-align:center;
+    color:#0f4c81;
+    margin-bottom:15px;
+}
+
+.cards{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    justify-content:center;
+}
+
+.draggable{
+    background:#0f4c81;
+    color:white;
+    padding:12px 15px;
+    border-radius:10px;
+    cursor:grab;
+    transition:.3s;
+    user-select:none;
+}
+
+.draggable:hover{
+    transform:scale(1.05);
+}
+
+.dragging{
+    opacity:.5;
+}
+
+/* =========================
+   TABLE
+========================= */
+.table-wrapper{
+    overflow-x:auto;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    background:white;
+    border-radius:15px;
+    overflow:hidden;
+}
+
+th{
+    background:#f5b700;
+    color:#222;
+    padding:12px;
+}
+
+td{
+    border:1px solid #ddd;
+    padding:10px;
+    text-align:center;
+}
+
+.characteristic{
+    font-weight:bold;
+    background:#f5f5f5;
+}
+
+.dropzone{
+    min-height:70px;
+    border:2px dashed #bbb;
+    border-radius:10px;
+    padding:5px;
+    transition:.3s;
+}
+
+.dropzone.hover{
+    border-color:#0f4c81;
+    background:#eef6ff;
+}
+
+.correct{
+    background:#d4f8d4 !important;
+    border:2px solid green !important;
+}
+
+.incorrect{
+    background:#ffd7d7 !important;
+    border:2px solid red !important;
+}
+
+.check{
+    color:green;
+    font-weight:bold;
+    margin-left:5px;
+}
+
+/* =========================
+   BUTTONS
+========================= */
+.controls{
+    text-align:center;
+    margin-top:20px;
+}
+
+button{
+    border:none;
+    padding:12px 20px;
+    margin:5px;
+    border-radius:10px;
+    cursor:pointer;
+    font-size:16px;
+    font-weight:bold;
+}
+
+.submit-btn{
+    background:#0f4c81;
+    color:white;
+}
+
+.reset-btn{
+    background:#f5b700;
+}
+
+button:hover{
+    opacity:.9;
+}
+
+/* =========================
+   SHAKE ANIMATION
+========================= */
+@keyframes shake{
+    0%{transform:translateX(0);}
+    25%{transform:translateX(-5px);}
+    50%{transform:translateX(5px);}
+    75%{transform:translateX(-5px);}
+    100%{transform:translateX(0);}
+}
+
+.shake{
+    animation:shake .3s;
+}
+
+/* =========================
+   MODAL
+========================= */
+.modal{
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,.7);
+    display:none;
+    justify-content:center;
+    align-items:center;
+    z-index:1000;
+}
+
+.modal-content{
+    background:white;
+    width:90%;
+    max-width:500px;
+    padding:30px;
+    border-radius:15px;
+    text-align:center;
+}
+
+.badge{
+    font-size:24px;
+    margin-top:15px;
+    color:#0f4c81;
+    font-weight:bold;
+}
+
+/* =========================
+   CONFETTI
+========================= */
+.confetti{
+    position:fixed;
+    width:10px;
+    height:10px;
+    top:-10px;
+    animation:fall 4s linear forwards;
+}
+
+@keyframes fall{
+    to{
+        transform:translateY(110vh) rotate(720deg);
+    }
+}
+
+/* =========================
+   RESPONSIVE
+========================= */
+@media(max-width:768px){
+    th,td{
+        font-size:13px;
+    }
+
+    .draggable{
+        font-size:13px;
+    }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<h1>🎓 Academic vs Non-Academic Text Challenge</h1>
+<p class="subtitle">Drag each card into its correct category.</p>
+
+<!-- =========================
+     DASHBOARD
+========================= -->
+<div class="dashboard">
+
+<div class="card">
+    <div>Score</div>
+    <div class="score" id="score">0</div>
+</div>
+
+<div class="card" style="flex:1; min-width:300px;">
+    <div>Progress</div>
+    <div class="progress-container">
+        <div class="progress-bar" id="progressBar"></div>
+    </div>
+</div>
+
+</div>
+
+<!-- =========================
+     ANSWER BANK
+========================= -->
+<div class="answer-bank">
+<h2>Answer Bank</h2>
+
+<div class="cards" id="answerBank">
+
+<div class="draggable" draggable="true" data-answer="language-academic">Formal</div>
+<div class="draggable" draggable="true" data-answer="purpose-academic">To inform and/or validate idea</div>
+<div class="draggable" draggable="true" data-answer="source-academic">Related literature</div>
+<div class="draggable" draggable="true" data-answer="examples-academic">Research papers, Reports</div>
+<div class="draggable" draggable="true" data-answer="structure-academic">Introduction-Body-Conclusion</div>
+<div class="draggable" draggable="true" data-answer="audience-academic">Scholarly audience</div>
+<div class="draggable" draggable="true" data-answer="style-academic">Objective</div>
+
+<div class="draggable" draggable="true" data-answer="purpose-non">To entertain</div>
+<div class="draggable" draggable="true" data-answer="style-non">Subjective</div>
+<div class="draggable" draggable="true" data-answer="language-non">Contains slang and colloquialisms</div>
+<div class="draggable" draggable="true" data-answer="examples-non">Diaries, Informal essays</div>
+<div class="draggable" draggable="true" data-answer="structure-non">No fixed structure</div>
+<div class="draggable" draggable="true" data-answer="audience-non">Public</div>
+<div class="draggable" draggable="true" data-answer="source-non">Everyday events</div>
+
+</div>
+</div>
+
+<!-- =========================
+     TABLE
+========================= -->
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>Characteristics</th>
+<th>Academic Text</th>
+<th>Non-Academic Text</th>
+</tr>
+</thead>
+
+<tbody>
+
+<tr>
+<td class="characteristic">Audience</td>
+<td><div class="dropzone" data-correct="audience-academic"></div></td>
+<td><div class="dropzone" data-correct="audience-non"></div></td>
+</tr>
+
+<tr>
+<td class="characteristic">Purpose</td>
+<td><div class="dropzone" data-correct="purpose-academic"></div></td>
+<td><div class="dropzone" data-correct="purpose-non"></div></td>
+</tr>
+
+<tr>
+<td class="characteristic">Structure</td>
+<td><div class="dropzone" data-correct="structure-academic"></div></td>
+<td><div class="dropzone" data-correct="structure-non"></div></td>
+</tr>
+
+<tr>
+<td class="characteristic">Language</td>
+<td><div class="dropzone" data-correct="language-academic"></div></td>
+<td><div class="dropzone" data-correct="language-non"></div></td>
+</tr>
+
+<tr>
+<td class="characteristic">Style</td>
+<td><div class="dropzone" data-correct="style-academic"></div></td>
+<td><div class="dropzone" data-correct="style-non"></div></td>
+</tr>
+
+<tr>
+<td class="characteristic">Source of Content</td>
+<td><div class="dropzone" data-correct="source-academic"></div></td>
+<td><div class="dropzone" data-correct="source-non"></div></td>
+</tr>
+
+<tr>
+<td class="characteristic">Examples</td>
+<td><div class="dropzone" data-correct="examples-academic"></div></td>
+<td><div class="dropzone" data-correct="examples-non"></div></td>
+</tr>
+
+</tbody>
+</table>
+</div>
+
+<!-- =========================
+     BUTTONS
+========================= -->
+<div class="controls">
+<button class="submit-btn" onclick="checkAnswers()">Submit</button>
+<button class="reset-btn" onclick="location.reload()">Reset</button>
+</div>
+
+</div>
+
+<!-- =========================
+     MODAL
+========================= -->
+<div class="modal" id="modal">
+<div class="modal-content">
+<h2>🎉 Congratulations!</h2>
+<p>You completed the challenge!</p>
+<h3 id="finalScore"></h3>
+<div class="badge" id="badge"></div>
+<br>
+<button onclick="closeModal()" class="submit-btn">Close</button>
+</div>
+</div>
+
+<script>
+/* =========================
+   DRAG AND DROP
+========================= */
+const draggables = document.querySelectorAll('.draggable');
+const dropzones = document.querySelectorAll('.dropzone');
+
+let dragged = null;
+let score = 0;
+const total = 14;
+
+draggables.forEach(card=>{
+    card.addEventListener('dragstart',()=>{
+        dragged = card;
+        card.classList.add('dragging');
+    });
+
+    card.addEventListener('dragend',()=>{
+        card.classList.remove('dragging');
+    });
+});
+
+dropzones.forEach(zone=>{
+
+    zone.addEventListener('dragover',(e)=>{
+        e.preventDefault();
+        zone.classList.add('hover');
+    });
+
+    zone.addEventListener('dragleave',()=>{
+        zone.classList.remove('hover');
+    });
+
+    zone.addEventListener('drop',(e)=>{
+        e.preventDefault();
+        zone.classList.remove('hover');
+
+        if(zone.children.length===0){
+            zone.appendChild(dragged);
+        }
+    });
+
+});
+
+/* =========================
+   CHECK ANSWERS
+========================= */
+function checkAnswers(){
+
+    score = 0;
+
+    dropzones.forEach(zone=>{
+
+        zone.classList.remove('correct','incorrect','shake');
+
+        if(zone.children.length){
+
+            const card = zone.children[0];
+            const answer = card.dataset.answer;
+            const correct = zone.dataset.correct;
+
+            if(answer === correct){
+
+                zone.classList.add('correct');
+                score += 5;
+
+            }else{
+
+                zone.classList.add('incorrect');
+                zone.classList.add('shake');
+
+            }
+
+        }
+
+    });
+
+    document.getElementById('score').textContent = score;
+
+    let percent = (score/70)*100;
+    document.getElementById('progressBar').style.width = percent + "%";
+
+    if(score === 70){
+        showModal();
+        createConfetti();
+    }
+}
+
+/* =========================
+   MODAL
+========================= */
+function showModal(){
+
+    document.getElementById('modal').style.display='flex';
+    document.getElementById('finalScore').innerHTML =
+    "Final Score: <strong>"+score+"/70</strong>";
+
+    let badge="";
+
+    if(score===70){
+        badge="🥇 Academic Master";
+    }else if(score>=50){
+        badge="🥈 Research Explorer";
+    }else{
+        badge="🥉 Learning Scholar";
+    }
+
+    document.getElementById('badge').textContent = badge;
+}
+
+function closeModal(){
+    document.getElementById('modal').style.display='none';
+}
+
+/* =========================
+   CONFETTI EFFECT
+========================= */
+function createConfetti(){
+
+    for(let i=0;i<150;i++){
+
+        let confetti=document.createElement("div");
+        confetti.className="confetti";
+
+        confetti.style.left=Math.random()*100+"vw";
+        confetti.style.background=
+        ["gold","blue","orange","red","green"]
+        [Math.floor(Math.random()*5)];
+
+        confetti.style.animationDuration=
+        (Math.random()*3+2)+"s";
+
+        document.body.appendChild(confetti);
+
+        setTimeout(()=>{
+            confetti.remove();
+        },5000);
+    }
+}
+</script>
+
+</body>
+</html>
